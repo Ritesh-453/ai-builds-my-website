@@ -8,7 +8,7 @@ COPY vite.config.js ./
 COPY public ./public
 RUN npm run build
 
-FROM php:8.5-apache
+FROM php:8.4-apache-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates git unzip zip libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev \
     libfreetype6-dev libxml2-dev libonig-dev zlib1g-dev poppler-utils tesseract-ocr \
