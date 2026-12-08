@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+/vendor
+/node_modules
+/public/hot
+/storage/app/private/**
+/storage/app/public/**
+/.step*-backup-*/
+/deploy-prep-backup-*/
+/step*.sh
+/tests
+.phpunit.cache

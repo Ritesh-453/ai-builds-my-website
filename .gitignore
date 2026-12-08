@@ -61,3 +61,6 @@ Thumbs.db
 # Local backup folders
 /.step*-backup-*/
 *.step*-backup
+
+# Local deployment preparation backups
+/.deploy-prep-backup-*/

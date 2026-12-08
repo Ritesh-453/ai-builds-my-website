@@ -85,7 +85,7 @@ class BusinessController extends Controller
                     in_array($extension, ['csv', 'xls', 'xlsx'], true) => 'price_list',
                     default => 'document',
                 };
-                $path = $file->store("businesses/{$business->id}", 'local');
+                $path = $file->store("businesses/{$business->id}", 'private');
                 $business->documents()->create([
                     'original_name' => Str::limit($file->getClientOriginalName(), 255, ''),
                     'stored_path' => $path,

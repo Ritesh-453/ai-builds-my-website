@@ -80,7 +80,7 @@
                 @if(count($portfolio))
                     <div class="thumbs" style="margin-bottom:16px">
                         @foreach($portfolio as $path)
-                            <div class="thumb"><img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($path) }}" alt="Portfolio image"><label><input type="checkbox" name="remove_portfolio[]" value="{{ $path }}"> Remove image</label></div>
+                            <div class="thumb"><img src="{{ \Illuminate\Support\Facades\Storage::disk('public_assets')->url($path) }}" alt="Portfolio image"><label><input type="checkbox" name="remove_portfolio[]" value="{{ $path }}"> Remove image</label></div>
                         @endforeach
                     </div>
                 @endif

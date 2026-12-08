@@ -125,7 +125,7 @@ class BusinessWebsiteController extends Controller
         $remove = $validated['remove_portfolio'] ?? [];
         foreach ($portfolio as $path) {
             if (in_array($path, $remove, true)) {
-                Storage::disk('public')->delete($path);
+                Storage::disk('public_assets')->delete($path);
             }
         }
         $portfolio = array_values(array_filter($portfolio, static fn ($path) => ! in_array($path, $remove, true)));
@@ -134,7 +134,7 @@ class BusinessWebsiteController extends Controller
             if (count($portfolio) >= 8) {
                 break;
             }
-            $portfolio[] = $image->storePublicly('business-websites/'.$business->id, 'public');
+            $portfolio[] = $image->store('business-websites/'.$business->id, 'public_assets');
         }
         $content['portfolio'] = array_slice(array_values(array_unique($portfolio)), 0, 8);
         $content['last_edited_at'] = now()->toIso8601String();

@@ -16,11 +16,12 @@ class GeminiImageAnalysisService
             return ['success' => false, 'text' => null, 'error' => 'Gemini API key is missing; image retained without visual analysis.'];
         }
 
-        $path = Storage::disk('local')->path($document->stored_path);
-        if (! is_file($path)) {
+        $disk = Storage::disk('private');
+        if (! $disk->exists($document->stored_path)) {
             return ['success' => false, 'text' => null, 'error' => 'Stored image is missing.'];
         }
-        if (filesize($path) > 4 * 1024 * 1024) {
+        $bytes = $disk->get($document->stored_path);
+        if (strlen($bytes) > 4 * 1024 * 1024) {
             return ['success' => false, 'text' => null, 'error' => 'Image exceeds the 4 MB visual-analysis limit; original asset is retained.'];
         }
 
@@ -30,11 +31,6 @@ class GeminiImageAnalysisService
         }
 
         try {
-            $bytes = file_get_contents($path);
-            if ($bytes === false) {
-                return ['success' => false, 'text' => null, 'error' => 'Could not read image bytes.'];
-            }
-
             $response = Http::acceptJson()
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->timeout(60)
