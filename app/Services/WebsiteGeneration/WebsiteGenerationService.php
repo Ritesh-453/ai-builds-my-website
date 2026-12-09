@@ -39,6 +39,8 @@ class WebsiteGenerationService
         $content = [
             'site_name' => $profile['business_name'],
             'theme' => $this->themeFor($profile['category']),
+            'layout' => $this->layoutForProfile($profile),
+            'layout_variant' => $this->layoutVariantForProfile($profile),
             'pages' => $pages,
             'source_note' => 'Draft built from owner-provided information and owner-approved documents/links. Unreviewed external search findings are excluded.',
         ];
@@ -52,6 +54,46 @@ class WebsiteGenerationService
                 'generated_at' => now(),
             ]
         );
+    }
+
+    /** Choose a page structure from the business category and owner profile. */
+    private function layoutForProfile(array $profile): string
+    {
+        $category = mb_strtolower(trim((string) ($profile['category'] ?? '')));
+        $all = mb_strtolower(implode(' ', array_filter([
+            $profile['business_name'] ?? '',
+            $profile['category'] ?? '',
+            $profile['description'] ?? '',
+        ])));
+
+        // Prefer an explicit category match, then use the full owner-provided profile.
+        $matches = static fn (string $pattern, string $text): bool => preg_match($pattern, $text) === 1;
+
+        if ($matches('/\b(healthcare|health|clinic|hospital|medical|medicine|medicines|doctor|dental|pharma|pharmacy|diagnostic|physio|wellness)\b/u', $category)
+            || $matches('/\b(healthcare|clinic|hospital|medical|medicine|medicines|doctor|dental|pharma|pharmacy|diagnostic|physio|wellness)\b/u', $all)) {
+            return 'healthcare';
+        }
+        if ($matches('/\b(restaurant|food|cafe|caf[eé]|bakery|catering|diner|eatery|takeaway|kitchen)\b/u', $category)
+            || $matches('/\b(restaurant|cafe|caf[eé]|bakery|catering|diner|eatery|takeaway)\b/u', $all)) {
+            return 'restaurant';
+        }
+        if ($matches('/\b(creative|advertis\w*|design|agency|marketing|branding|photography|media|studio|digital)\b/u', $category)
+            || $matches('/\b(creative agency|advertising agency|advertise|graphic design|branding|photography studio|marketing agency)\b/u', $all)) {
+            return 'creative';
+        }
+        if ($matches('/\b(manufactur\w*|factory|industrial|steel|metal|fabricat\w*|machinery|engineering|production|furniture|supplier|wholesale)\b/u', $category)
+            || $matches('/\b(manufactur\w*|factory|industrial|steel|metal|fabricat\w*|machinery|engineering|production|custom furniture|steel furniture)\b/u', $all)) {
+            return 'manufacturer';
+        }
+
+        return 'general';
+    }
+
+    /** Keep a stable variation per business so sites in the same category aren't identical. */
+    private function layoutVariantForProfile(array $profile): int
+    {
+        $identity = mb_strtolower(trim((string) ($profile['business_name'] ?? '')) . '|' . trim((string) ($profile['category'] ?? '')));
+        return (abs(crc32($identity)) % 2) + 1;
     }
 
     /** Select a visual direction from the owner's business category. */

@@ -29,6 +29,16 @@
     $navItems = ['home' => 'Home', 'about' => 'About', 'services' => 'Services', 'contact' => 'Contact'];
     $initials = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string) $siteName) ?: 'BU', 0, 2));
     $categoryLabel = trim((string) ($business->category ?? ''));
+    $layoutText = mb_strtolower(implode(' ', array_filter([$business->business_name, $business->category, $business->description])));
+    $layout = $siteContent['layout'] ?? (preg_match('/\b(healthcare|clinic|hospital|medical|medicine|medicines|doctor|dental|pharma|pharmacy|diagnostic|physio|wellness)\b/u', $layoutText) ? 'healthcare' : (preg_match('/\b(restaurant|food|cafe|caf[eé]|bakery|catering|diner|eatery|takeaway)\b/u', $layoutText) ? 'restaurant' : (preg_match('/\b(creative|advertis\w*|design|agency|marketing|branding|photography|media|studio|digital)\b/u', $layoutText) ? 'creative' : (preg_match('/\b(manufactur\w*|factory|industrial|steel|metal|fabricat\w*|machinery|engineering|production|furniture|supplier|wholesale)\b/u', $layoutText) ? 'manufacturer' : 'general')));
+    if (! in_array($layout, ['manufacturer', 'healthcare', 'restaurant', 'creative', 'general'], true)) $layout = 'general';
+    $layoutVariant = (int) ($siteContent['layout_variant'] ?? ((abs(crc32(mb_strtolower($business->business_name.'|'.$business->category))) % 2) + 1));
+    $isPublicSite = false;
+    $homeHref = route('businesses.website.show', ['business' => $business, 'page' => 'home']);
+    $aboutHref = route('businesses.website.show', ['business' => $business, 'page' => 'about']);
+    $servicesHref = route('businesses.website.show', ['business' => $business, 'page' => 'services']);
+    $contactHref = route('businesses.website.show', ['business' => $business, 'page' => 'contact']);
+    $portfolioHref = $homeHref.'#portfolio';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -47,9 +57,10 @@
         @media(max-width:680px){.draftbar-inner{padding:9px 16px}.draft-actions{gap:9px}.draft-actions a{display:none}.nav-wrap{height:70px;padding:0 16px}.brand-name{max-width:190px;font-size:16px}.nav-cta{display:none}.menu-toggle{display:block}.nav-links{display:none;position:absolute;left:12px;right:12px;top:70px;padding:12px;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;gap:0}.nav-links.open{display:flex}.nav-links a{padding:14px;border-radius:10px}.container{padding-left:18px;padding-right:18px}.hero{padding:52px 0 46px}.hero h1{font-size:48px}.hero-copy{font-size:15px}.hero-art{min-height:280px}.art-card{min-height:235px;padding:20px}.art-card h3{font-size:25px;margin-top:26px}.tag-one{right:-5px;top:2%}.tag-two{left:-3px;bottom:2%}.trust-inner{padding:18px;display:grid;grid-template-columns:1fr 1fr}.section{padding:62px 0}.service-grid,.detail-grid{grid-template-columns:1fr}.split-panel{padding:18px;border-radius:22px;gap:22px}.about-art{min-height:220px}.portfolio-panel{padding:27px 22px;border-radius:22px}.portfolio-tiles{grid-template-columns:1fr}.portfolio-tile{min-height:80px}.page-hero{padding:55px 0 38px}.content-section{padding:42px 0 68px}.contact-cta{align-items:flex-start;flex-direction:column}.footer-inner{padding:0 18px;flex-direction:column;align-items:flex-start}}
         .portfolio-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}.portfolio-gallery a{display:block;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:18px;min-height:150px;background:rgba(255,255,255,.08)}.portfolio-gallery img{width:100%;height:100%;min-height:150px;max-height:270px;object-fit:cover;display:block;transition:transform .25s}.portfolio-gallery a:hover img{transform:scale(1.04)}@media(max-width:680px){.portfolio-gallery{grid-template-columns:1fr 1fr}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}}
+            @include('business-websites.layouts.category-styles')
     </style>
 </head>
-<body class="theme-{{ $theme }}">
+<body class="theme-{{ $theme }} layout-{{ $layout }} variant-{{ $layoutVariant }}">
     <div class="draftbar"><div class="draftbar-inner"><div><span class="draft-dot"></span>Website preview · {{ $website?->status === 'published' ? 'Published' : 'Not published' }}</div><div class="draft-actions"><a href="{{ route('businesses.index') }}">Back to dashboard</a>@if($website)<a href="{{ route('businesses.website.edit', $business) }}">Edit website</a>@if($website->status === 'published')<a href="{{ route('public.websites.show', ['slug' => $website->slug]) }}" target="_blank" rel="noopener noreferrer">Open live website ↗</a><form method="POST" action="{{ route('businesses.website.unpublish', $business) }}">@csrf<button class="regen" type="submit">Unpublish</button></form>@else<form method="POST" action="{{ route('businesses.website.publish', $business) }}">@csrf<button class="regen" type="submit">Publish website ↗</button></form>@endif<form method="POST" action="{{ route('businesses.website.generate', $business) }}">@csrf<button class="regen" type="submit">Regenerate draft ↗</button></form>@else<form method="POST" action="{{ route('businesses.website.generate', $business) }}">@csrf<button class="regen" type="submit">Generate website ↗</button></form>@endif</div></div></div>
     <header class="site-header">
         <div class="nav-wrap">
@@ -66,38 +77,7 @@
     </header>
 
     @if($page === 'home')
-        <main>
-            <section class="hero"><div class="container hero-grid">
-                <div class="reveal">
-                    <span class="eyebrow">{{ $home['eyebrow'] ?? ($categoryLabel ?: 'Welcome') }}</span>
-                    <h1>{{ $heroHeadline }}</h1>
-                    <p class="hero-copy">{{ $heroIntro }}</p>
-                    <div class="hero-actions"><a class="btn" href="{{ route('businesses.website.show', ['business' => $business, 'page' => 'services']) }}">Explore services <span>↗</span></a><a class="btn secondary" href="{{ route('businesses.website.show', ['business' => $business, 'page' => 'contact']) }}">Get in touch</a></div>
-                    @if($location)<div class="location-note"><span>⌖</span>{{ $location }}</div>@endif
-                </div>
-                <div class="hero-art reveal" aria-label="Decorative business visual"><div class="art-orb"></div><div class="art-grid"></div><div class="art-card"><div class="art-card-top"><span>{{ strtoupper($categoryLabel ?: 'BUSINESS') }}</span><span class="art-dots"><i></i><i></i><i></i></span></div><span class="art-chip">{{ $location ?: 'BUSINESS PROFILE' }}</span><h3>{{ $siteName }}</h3><p>{{ \Illuminate\Support\Str::limit($heroIntro, 105) }}</p><div class="art-lines"><span></span><span></span><span></span></div></div><div class="float-tag tag-one">Made around your needs</div><div class="float-tag tag-two">Owner-provided information</div></div>
-            </div></section>
-            <div class="trustline"><div class="trust-inner"><div class="trust-item"><span class="trust-icon">✦</span><strong>{{ $categoryLabel ?: 'Business' }}</strong> profile</div><div class="trust-item"><span class="trust-icon">⌖</span><strong>{{ $location ?: 'Location not supplied' }}</strong></div><div class="trust-item"><span class="trust-icon">✓</span>Information supplied or approved by the owner</div></div></div>
-
-            <section class="section"><div class="container">
-                <div class="section-head reveal"><div><div class="section-kicker">What we offer</div><h2>{{ $services['headline'] ?? 'Services and capabilities' }}</h2></div><p class="section-sub">{{ $services['intro'] ?? 'Explore the services and products the business has provided or approved.' }}</p></div>
-                @if(count($serviceItems))
-                    <div class="service-grid">@foreach(array_slice($serviceItems, 0, 6) as $index => $item)<article class="service-card reveal"><div class="service-number">{{ str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT) }}</div><h3>{{ $item }}</h3><p>Contact the business to discuss this offering and your requirements.</p></article>@endforeach</div>
-                @else
-                    <div class="empty-state">Service and product details have not been approved yet. They will appear here when the business owner adds or confirms them. No services have been invented for this draft.</div>
-                @endif
-            </div></section>
-
-            <section class="section" style="padding-top:0"><div class="container"><div class="split-panel reveal"><div class="about-art"><strong>{{ $about['headline'] ?? ('About '.$siteName) }}</strong><span>{{ $location ?: 'Business profile' }}</span></div><div><div class="section-kicker">A little about us</div><h2 style="font-size:clamp(30px,4vw,44px);letter-spacing:-.055em;margin:12px 0 18px">{{ $about['headline'] ?? ('About '.$siteName) }}</h2><p class="about-copy">{{ $about['body'] ?? ($business->description ?: 'More business information will be added when provided by the owner.') }}</p><div style="margin-top:24px"><a class="btn secondary" href="{{ route('businesses.website.show', ['business' => $business, 'page' => 'about']) }}">Read our story ↗</a></div></div></div></div></section>
-
-            <section class="section" id="portfolio" style="padding-top:0"><div class="container"><div class="portfolio-panel reveal"><div class="section-kicker" style="color:var(--accent2)">Portfolio</div><h2>Work worth showing.</h2><p>This space is ready for the business owner's selected project photos and portfolio items. Uploaded files are not automatically published; the owner can choose what to showcase in the website editor.</p>@if(count($portfolioImages))
-                <div class="portfolio-gallery">@foreach($portfolioImages as $imagePath)<a href="{{ \Illuminate\Support\Facades\Storage::disk('public_assets')->url($imagePath) }}" target="_blank" rel="noopener noreferrer"><img src="{{ \Illuminate\Support\Facades\Storage::disk('public_assets')->url($imagePath) }}" alt="{{ $siteName }} portfolio image" loading="lazy"></a>@endforeach</div>
-                @else
-                <div class="portfolio-tiles"><div class="portfolio-tile">Selected project images</div><div class="portfolio-tile">Work and product gallery</div><div class="portfolio-tile">Customer-ready showcase</div></div>
-                @endif<div style="margin-top:25px"><a class="btn" href="{{ route('businesses.website.show', ['business' => $business, 'page' => 'contact']) }}">Discuss a project ↗</a></div></div></div></section>
-
-            <section class="section" style="padding-top:0"><div class="container"><div class="contact-cta reveal"><div><h3>Have a project in mind?</h3><p>Contact {{ $siteName }} to discuss your requirements.</p></div><a class="btn" href="{{ route('businesses.website.show', ['business' => $business, 'page' => 'contact']) }}">Contact us ↗</a></div></div></section>
-        </main>
+        @include('business-websites.layouts.home.'.$layout)
     @elseif($page === 'about')
         <main><section class="page-hero"><div class="container"><span class="eyebrow">About {{ $siteName }}</span><h1>{{ $about['headline'] ?? ('About '.$siteName) }}</h1><p>{{ $about['intro'] ?? ($location ? 'Based in '.$location.'.' : 'Business information supplied by the owner.') }}</p></div></section><section class="content-section"><div class="container"><div class="split-panel"><div class="about-art"><strong>{{ $siteName }}</strong><span>{{ $categoryLabel ?: 'Business profile' }}</span></div><div><div class="section-kicker">Our introduction</div><h2 style="font-size:36px;letter-spacing:-.05em;margin:12px 0 18px">The business</h2><p class="about-copy">{{ $about['body'] ?? ($business->description ?: 'More information about this business will be added when the owner provides it.') }}</p>@if($location)<p class="about-copy" style="margin-top:14px"><strong>Location:</strong> {{ $location }}</p>@endif</div></div></div></section></main>
     @elseif($page === 'services')
@@ -138,6 +118,17 @@
                 revealItems.forEach(item => observer.observe(item));
             } else { revealItems.forEach(item => item.classList.add('visible')); }
         })();
+            document.querySelectorAll('[data-demo-inquiry]').forEach(form => {
+                form.addEventListener('submit', event => {
+                    event.preventDefault();
+                    const status = form.querySelector('[data-form-status]');
+                    if (status) {
+                        status.hidden = false;
+                        status.textContent = 'Demo only: your enquiry was not sent or stored. Contact the business using its listed details.';
+                    }
+                    form.reset();
+                });
+            });
     </script>
 </body>
 </html>
