@@ -30,7 +30,24 @@
     $initials = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string) $siteName) ?: 'BU', 0, 2));
     $categoryLabel = trim((string) ($business->category ?? ''));
     $layoutText = mb_strtolower(implode(' ', array_filter([$business->business_name, $business->category, $business->description])));
-    $layout = $siteContent['layout'] ?? (preg_match('/\b(healthcare|clinic|hospital|medical|medicine|medicines|doctor|dental|pharma|pharmacy|diagnostic|physio|wellness)\b/u', $layoutText) ? 'healthcare' : (preg_match('/\b(restaurant|food|cafe|caf[eé]|bakery|catering|diner|eatery|takeaway)\b/u', $layoutText) ? 'restaurant' : (preg_match('/\b(creative|advertis\w*|design|agency|marketing|branding|photography|media|studio|digital)\b/u', $layoutText) ? 'creative' : (preg_match('/\b(manufactur\w*|factory|industrial|steel|metal|fabricat\w*|machinery|engineering|production|furniture|supplier|wholesale)\b/u', $layoutText) ? 'manufacturer' : 'general')));
+    $layout = $siteContent['layout'] ?? null;
+        if (! in_array($layout, ['manufacturer', 'healthcare', 'restaurant', 'creative', 'general'], true)) {
+            $layoutText = mb_strtolower(implode(' ', array_filter([
+                $business->business_name,
+                $business->category,
+                $business->description,
+            ])));
+            $layout = 'general';
+            if (preg_match('/\b(healthcare|clinic|hospital|medical|medicine|medicines|doctor|dental|pharma|pharmacy|diagnostic|physio|wellness)\b/u', $layoutText) === 1) {
+                $layout = 'healthcare';
+            } elseif (preg_match('/\b(restaurant|food|cafe|caf[eé]|bakery|catering|diner|eatery|takeaway)\b/u', $layoutText) === 1) {
+                $layout = 'restaurant';
+            } elseif (preg_match('/\b(creative|advertis\w*|design|agency|marketing|branding|photography|media|studio|digital)\b/u', $layoutText) === 1) {
+                $layout = 'creative';
+            } elseif (preg_match('/\b(manufactur\w*|factory|industrial|steel|metal|fabricat\w*|machinery|engineering|production|furniture|supplier|wholesale)\b/u', $layoutText) === 1) {
+                $layout = 'manufacturer';
+            }
+        }
     if (! in_array($layout, ['manufacturer', 'healthcare', 'restaurant', 'creative', 'general'], true)) $layout = 'general';
     $layoutVariant = (int) ($siteContent['layout_variant'] ?? ((abs(crc32(mb_strtolower($business->business_name.'|'.$business->category))) % 2) + 1));
     $isPublicSite = false;
